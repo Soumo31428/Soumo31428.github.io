@@ -1,7 +1,6 @@
 import { FaGithub, FaLinkedin } from 'react-icons/fa'
 import { FiDownload, FiMail } from 'react-icons/fi'
 import { motion } from 'motion/react'
-import MobileParallax from '../Animation/MobileParallax'
 import Reveal from '../Animation/Reveal'
 import StaggerText from '../Animation/StaggerText'
 import heroVisual from '../assets/my_pic.webp'
@@ -115,15 +114,16 @@ export default function Hero() {
             <Reveal delay={0.08} direction="left">
               <div className="editorial-card overflow-hidden rounded-[2rem] p-4 sm:p-5">
                 <div className="relative overflow-hidden rounded-[1.6rem] border border-white/10">
-                  <MobileParallax className="relative" offset={64} scale={1.14}>
+                  <div className="relative">
                     <img
                       src={heroVisual}
                       alt="Souvik Chakraborty"
                       className="h-[22rem] w-full object-cover object-top sm:h-[28rem]"
                       loading="eager"
                       decoding="async"
+                      fetchPriority="high"
                     />
-                  </MobileParallax>
+                  </div>
 
                   <div className="hero-image-overlay absolute inset-x-0 bottom-0 p-6">
                     <h2 className="text-lg font-medium text-white/55 sm:text-xl">

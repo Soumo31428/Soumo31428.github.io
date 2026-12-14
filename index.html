@@ -7,13 +7,17 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://www.google-analytics.com" />
     <!-- Favicon Declaration -->
-    <link rel="icon" type="image/png" href="./favicon.webp" />
-    <link rel="apple-touch-icon" href="./favicon.webp" />
-    <link rel="shortcut icon" href="./favicon.webp" />
+    <link rel="icon" type="image/webp" href="./favicon.webp" />
+    <link rel="apple-touch-icon" sizes="192x192" href="./pwa-icon-192.png" />
+    <link rel="shortcut icon" type="image/webp" href="./favicon.webp" />
     <!-- Sitemap Declaration -->
     <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#07111f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <style>
       html,
       body {
@@ -38,7 +42,11 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        padding: 24px;
+        padding:
+          max(24px, env(safe-area-inset-top))
+          max(24px, env(safe-area-inset-right))
+          max(24px, env(safe-area-inset-bottom))
+          max(24px, env(safe-area-inset-left));
         background:
           radial-gradient(circle at top left, rgba(59, 130, 246, 0.16), transparent 28%),
           radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.18), transparent 20%),
@@ -180,9 +188,40 @@
       }
 
       @media (max-width: 480px) {
+        #boot-preloader {
+          padding:
+            max(18px, env(safe-area-inset-top))
+            max(18px, env(safe-area-inset-right))
+            max(18px, env(safe-area-inset-bottom))
+            max(18px, env(safe-area-inset-left));
+          transition:
+            opacity 0.18s ease,
+            transform 0.18s ease;
+        }
+
         .boot-capsule {
-          max-width: 250px;
+          max-width: min(100%, 340px);
           padding: 16px;
+          border-radius: 24px;
+          box-shadow: 0 16px 42px rgba(2, 8, 23, 0.35);
+          backdrop-filter: none;
+        }
+
+        .boot-word {
+          margin-top: 20px;
+          font-size: clamp(3.2rem, 17vw, 4.5rem);
+        }
+
+        .boot-role {
+          max-width: 18rem;
+          font-size: 9px;
+          letter-spacing: 0.12em;
+          line-height: 1.5;
+        }
+
+        .boot-caret {
+          animation: none;
+          opacity: 0.7;
         }
       }
 
@@ -260,6 +299,17 @@
         color: rgba(255, 255, 255, 0.3);
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        #boot-preloader,
+        .boot-progress-bar {
+          transition-duration: 0.01ms;
+        }
+
+        .boot-caret {
+          animation: none;
+        }
+      }
+
       @keyframes bootBlink {
         0%,
         100% {
@@ -282,10 +332,6 @@
       }
     </style>
 
-    <link rel="icon" type="image/png" href="./favicon.webp" />
-    <link rel="apple-touch-icon" href="./favicon.webp" />
-    <link rel="shortcut icon" href="./favicon.webp" />
-    <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
     <link rel="canonical" href="https://soumo31428.github.io/Soumo31428-Soumo31428.github.io/" />
 
     <meta
@@ -447,9 +493,10 @@
 
           window.dispatchEvent(new CustomEvent('bootloader:hide'))
           bootLoader.classList.add('is-hidden')
+          const hideDelay = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 180 : 360
           window.setTimeout(() => {
             bootLoader.remove()
-          }, 360)
+          }, hideDelay)
         }
 
         const progressTimer = window.setInterval(() => {
@@ -458,12 +505,13 @@
           }
         }, 220)
 
+        const mobileStart = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
         const hardTimeout = window.setTimeout(() => {
           setStatus('Launching interface')
           setProgress(100)
           window.clearInterval(progressTimer)
           hide()
-        }, 12000)
+        }, mobileStart ? 1350 : 12000)
 
         window.addEventListener(
           'load',

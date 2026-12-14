@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 
 const parentVariants = {
@@ -35,9 +36,26 @@ export default function StaggerText({
   split = 'words',
 }) {
   const reduceMotion = useReducedMotion()
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+  )
   const segments = split === 'chars' ? Array.from(text) : text.split(' ')
 
-  if (reduceMotion) {
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px), (pointer: coarse)')
+    const updateMode = (event) => setIsMobile(event.matches)
+
+    setIsMobile(mediaQuery.matches)
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', updateMode)
+      return () => mediaQuery.removeEventListener('change', updateMode)
+    }
+
+    mediaQuery.addListener(updateMode)
+    return () => mediaQuery.removeListener(updateMode)
+  }, [])
+
+  if (reduceMotion || isMobile) {
     return <span className={className}>{text}</span>
   }
 

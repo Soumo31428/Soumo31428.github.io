@@ -1,7 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
-import DotField from './component/DotField.jsx'
 import { resolveInitialTheme } from './theme'
 import './index.css'
 
@@ -91,7 +90,9 @@ const isMobileUserAgent =
 
 const isTouchViewport = window.matchMedia('(hover: none) and (pointer: coarse)').matches
 const isMobileViewport = window.matchMedia('(max-width: 1024px)').matches
-const shouldDisableBootDotField = isMobileUserAgent || (isTouchViewport && isMobileViewport)
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const shouldDisableBootDotField =
+  isMobileUserAgent || (isTouchViewport && isMobileViewport) || prefersReducedMotion
 
 document.documentElement.dataset.theme = initialTheme
 document.documentElement.style.colorScheme = initialTheme
@@ -100,32 +101,41 @@ logPortfolioBanner(initialTheme)
 const bootDotFieldHost = document.getElementById('boot-dotfield')
 
 if (bootDotFieldHost && !shouldDisableBootDotField) {
-  const bootDotFieldRoot = createRoot(bootDotFieldHost)
-
-  bootDotFieldRoot.render(
-    <DotField
-      dotRadius={1.5}
-      dotSpacing={14}
-      bulgeStrength={67}
-      glowRadius={160}
-      sparkle={false}
-      waveAmplitude={0}
-      cursorRadius={500}
-      cursorForce={0.1}
-      bulgeOnly
-      gradientFrom="#A855F7"
-      gradientTo="#B497CF"
-      glowColor="#120F17"
-    />,
-  )
+  let bootDotFieldRoot
+  let bootloaderHidden = false
 
   window.addEventListener(
     'bootloader:hide',
     () => {
-      bootDotFieldRoot.unmount()
+      bootloaderHidden = true
+      bootDotFieldRoot?.unmount()
     },
     { once: true },
   )
+
+  import('./component/DotField.jsx').then(({ default: DotField }) => {
+    if (bootloaderHidden || !bootDotFieldHost.isConnected) {
+      return
+    }
+
+    bootDotFieldRoot = createRoot(bootDotFieldHost)
+    bootDotFieldRoot.render(
+      <DotField
+        dotRadius={1.5}
+        dotSpacing={14}
+        bulgeStrength={67}
+        glowRadius={160}
+        sparkle={false}
+        waveAmplitude={0}
+        cursorRadius={500}
+        cursorForce={0.1}
+        bulgeOnly
+        gradientFrom="#A855F7"
+        gradientTo="#B497CF"
+        glowColor="#120F17"
+      />,
+    )
+  })
 }
 
 createRoot(document.getElementById('root')).render(

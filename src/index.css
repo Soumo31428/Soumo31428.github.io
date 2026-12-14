@@ -168,6 +168,7 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 90px;
+    overflow-x: clip;
   }
 
   html.theme-transition,
@@ -450,7 +451,7 @@
   .chatbot-toggle {
     position: fixed;
     right: 1.5rem;
-    bottom: 1.5rem;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
     z-index: 150;
     width: 3.35rem;
     height: 3.35rem;
@@ -525,8 +526,9 @@
   }
 
   .chatbot-close {
-    width: 2rem;
-    height: 2rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 2.75rem;
     border-radius: 9999px;
     border: 1px solid transparent;
     color: var(--muted);
@@ -701,8 +703,8 @@
   }
 
   .chatbot-send {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 0.7rem;
     border: 1px solid transparent;
     background: linear-gradient(135deg, #7dd3fc 0%, #6366f1 100%);
@@ -722,23 +724,105 @@
     cursor: not-allowed;
   }
 
+  @media (hover: none) {
+    .button-primary:hover,
+    .button-secondary:hover,
+    .theme-toggle:hover,
+    .chatbot-toggle:hover {
+      transform: none;
+    }
+  }
+
   @media (max-width: 640px) {
     .chatbot-panel {
-      right: 0.9rem;
-      left: 0.9rem;
+      right: max(0.9rem, env(safe-area-inset-right));
+      left: max(0.9rem, env(safe-area-inset-left));
       width: auto;
-      bottom: 5.4rem;
+      bottom: calc(5.4rem + env(safe-area-inset-bottom));
       height: min(33rem, 62vh);
+      height: min(33rem, 62dvh);
     }
 
     .chatbot-toggle {
-      right: 0.9rem;
-      bottom: 1rem;
+      right: max(0.9rem, env(safe-area-inset-right));
+      bottom: calc(1rem + env(safe-area-inset-bottom));
     }
   }
 
   .hero-image-overlay {
     background: var(--hero-overlay);
+  }
+
+  @media (max-width: 767px) {
+    .section-shell {
+      padding-left: max(1rem, env(safe-area-inset-left));
+      padding-right: max(1rem, env(safe-area-inset-right));
+      padding-top: 4.5rem;
+      padding-bottom: 4.5rem;
+    }
+
+    #hero.section-shell {
+      padding-top: max(6.5rem, calc(5.75rem + env(safe-area-inset-top)));
+    }
+
+    .hero-title {
+      font-size: clamp(2.6rem, 11vw, 3.8rem);
+      line-height: 0.98;
+    }
+
+    .section-title {
+      font-size: clamp(2.15rem, 9vw, 3rem);
+      line-height: 1;
+    }
+
+    .glass-panel,
+    .chatbot-panel,
+    .nav-shell,
+    .orientation-overlay-backdrop,
+    .orientation-overlay-panel {
+      backdrop-filter: none;
+    }
+
+    .ambient-grid {
+      opacity: 0.12;
+    }
+
+    .ambient-orb {
+      filter: blur(56px);
+      opacity: 0.24;
+    }
+
+    .button-primary,
+    .button-secondary {
+      min-height: 44px;
+      justify-content: center;
+    }
+
+    .chatbot-input {
+      min-height: 44px;
+    }
+
+    .chatbot-close,
+    .chatbot-send {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .hero-title {
+      font-size: clamp(2.4rem, 10.8vw, 2.8rem);
+    }
+
+    .hero-kicker {
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+    }
+
+    .eyebrow-chip {
+      font-size: 0.64rem;
+      letter-spacing: 0.12em;
+    }
   }
 
   .project-image-fade {
@@ -965,6 +1049,14 @@
     .orientation-overlay-inner {
       padding: 0.9rem;
     }
+  }
+}
+
+@media (max-width: 767px) {
+  .nav-root {
+    padding-top: max(1rem, env(safe-area-inset-top));
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
   }
 }
 

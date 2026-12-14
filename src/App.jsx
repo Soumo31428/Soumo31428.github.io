@@ -1,19 +1,51 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import CustomCursor from './Components/CustomCursor'
-import ChatbotWidget from './Components/ChatbotWidget'
 import Hero from './Components/Hero'
 import Navbar from './Components/Navbar'
 import OrientationOverlay from './Components/OrientationOverlay'
-import Aurora from './component/Aurora'
 import heroVisual from './assets/my_pic.webp'
 import { useProgressLoader } from './hooks/useProgressLoader'
 import { useOrientationDetector } from './hooks/useOrientationDetector'
 import { THEME_STORAGE_KEY, resolveInitialTheme } from './theme'
 
+const ChatbotWidget = lazy(() => import('./Components/ChatbotWidget'))
+const Aurora = lazy(() => import('./component/Aurora'))
+
 const criticalAssets = [heroVisual]
 
 const fallbackAuroraStops = ['#93c5fd', '#6366f1', '#f8fafc']
+
+function ChatbotLaunchButton({ onClick, disabled = false, expanded = false }) {
+  return (
+    <button
+      type="button"
+      className="chatbot-toggle"
+      onClick={onClick}
+      disabled={disabled}
+      aria-expanded={expanded}
+      aria-controls="portfolio-chatbot"
+      aria-label="Toggle AI portfolio assistant"
+    >
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true">
+        <path
+          d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5a7.5 7.5 0 1 1 17-3Z"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M8 11h8M8 14.5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    </button>
+  )
+}
+
+ChatbotLaunchButton.propTypes = {
+  disabled: PropTypes.bool,
+  expanded: PropTypes.bool,
+  onClick: PropTypes.func.isRequired,
+}
 
 const resolveAuroraStopsFromTheme = () => {
   const styles = window.getComputedStyle(document.documentElement)
@@ -178,6 +210,8 @@ DeferredSection.propTypes = {
 
 function App() {
   const [loading, setLoading] = useState(true)
+  const [chatbotLoaded, setChatbotLoaded] = useState(false)
+  const [shouldRenderAurora, setShouldRenderAurora] = useState(false)
   const [loadedSectionIds, setLoadedSectionIds] = useState(() => new Set())
   const [pendingScrollId, setPendingScrollId] = useState(null)
   const [preloadedSectionIds, setPreloadedSectionIds] = useState(() => new Set())
@@ -188,6 +222,34 @@ function App() {
     assetUrls: criticalAssets,
   })
   const { shouldShowOverlay } = useOrientationDetector()
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia(
+      '(min-width: 1025px) and (hover: hover) and (pointer: fine)'
+    )
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const updateAuroraMode = () => {
+      setShouldRenderAurora(desktopQuery.matches && !reducedMotionQuery.matches)
+    }
+    const subscribe = (query) => {
+      if (query.addEventListener) {
+        query.addEventListener('change', updateAuroraMode)
+        return () => query.removeEventListener('change', updateAuroraMode)
+      }
+
+      query.addListener(updateAuroraMode)
+      return () => query.removeListener(updateAuroraMode)
+    }
+
+    updateAuroraMode()
+    const unsubscribeDesktop = subscribe(desktopQuery)
+    const unsubscribeReducedMotion = subscribe(reducedMotionQuery)
+
+    return () => {
+      unsubscribeDesktop()
+      unsubscribeReducedMotion()
+    }
+  }, [])
 
   const handleToggleTheme = () => {
     const root = document.documentElement
@@ -227,10 +289,11 @@ function App() {
       return undefined
     }
 
+    const delay = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 0 : 360
     const timeoutId = window.setTimeout(() => {
       window.__portfolioBootLoader?.hide?.()
       setLoading(false)
-    }, 360)
+    }, delay)
 
     return () => window.clearTimeout(timeoutId)
   }, [complete])
@@ -240,12 +303,13 @@ function App() {
       return undefined
     }
 
+    const isMobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
     const fallbackId = window.setTimeout(() => {
       window.__portfolioBootLoader?.setStatus?.('Launching interface')
       window.__portfolioBootLoader?.setProgress?.(100)
       window.__portfolioBootLoader?.hide?.()
       setLoading(false)
-    }, 12000)
+    }, isMobile ? 1350 : 12000)
 
     return () => window.clearTimeout(fallbackId)
   }, [loading])
@@ -343,19 +407,31 @@ function App() {
     <div className="site-shell">
       <CustomCursor />
       <div className="aurora-shell" aria-hidden="true">
-        <Aurora
-          colorStops={auroraColorStops}
-          blend={0.5}
-          amplitude={1.0}
-          speed={1}
-        />
+        {shouldRenderAurora ? (
+          <Suspense fallback={null}>
+            <Aurora
+              colorStops={auroraColorStops}
+              blend={0.5}
+              amplitude={1.0}
+              speed={1}
+            />
+          </Suspense>
+        ) : null}
       </div>
       <div className="ambient-grid" aria-hidden="true" />
       <div className="ambient-orb ambient-orb-one" aria-hidden="true" />
       <div className="ambient-orb ambient-orb-two" aria-hidden="true" />
 
       <OrientationOverlay isVisible={shouldShowOverlay} />
-      <ChatbotWidget />
+      {chatbotLoaded ? (
+        <Suspense
+          fallback={<ChatbotLaunchButton disabled expanded onClick={() => undefined} />}
+        >
+          <ChatbotWidget initialOpen />
+        </Suspense>
+      ) : (
+        <ChatbotLaunchButton onClick={() => setChatbotLoaded(true)} />
+      )}
 
       <Navbar
         theme={theme}

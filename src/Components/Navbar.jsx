@@ -100,7 +100,7 @@ export default function Navbar({ onToggleTheme, theme }) {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8">
+    <div className="nav-root pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8">
       <motion.nav
         className="nav-shell pointer-events-auto relative z-50 mx-auto flex w-full max-w-[1240px] items-center justify-between gap-3 rounded-[1.6rem] pl-3 pr-3 py-3"
         animate={{

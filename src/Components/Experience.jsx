@@ -1,6 +1,6 @@
+import PropTypes from 'prop-types'
 import { useEffect, useRef, useState } from 'react'
-import { motion, useScroll, useSpring, useTransform } from 'motion/react'
-import MobileParallax from '../Animation/MobileParallax'
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import Reveal from '../Animation/Reveal'
 import {
   experienceCounts,
@@ -184,9 +184,31 @@ function ShootingStarLine({ timelineRef }) {
   )
 }
 
+ShootingStarLine.propTypes = {
+  timelineRef: PropTypes.object.isRequired,
+}
+
 // ─── Main Experience component ───────────────────────────────────────────────
 export default function Experience() {
   const timelineRef = useRef(null)
+  const reduceMotion = useReducedMotion()
+  const [animateTimeline, setAnimateTimeline] = useState(false)
+
+  useEffect(() => {
+    const desktopQuery = window.matchMedia(
+      '(min-width: 1025px) and (hover: hover) and (pointer: fine)'
+    )
+    const updateMode = () => setAnimateTimeline(desktopQuery.matches && !reduceMotion)
+
+    updateMode()
+    if (desktopQuery.addEventListener) {
+      desktopQuery.addEventListener('change', updateMode)
+      return () => desktopQuery.removeEventListener('change', updateMode)
+    }
+
+    desktopQuery.addListener(updateMode)
+    return () => desktopQuery.removeListener(updateMode)
+  }, [reduceMotion])
 
   const summaryCards = experienceTypes.map((type) => ({
     label: type,
@@ -261,7 +283,14 @@ export default function Experience() {
 
       {/* Timeline */}
       <div ref={timelineRef} className="relative mt-10 pl-4 sm:pl-6">
-        <ShootingStarLine timelineRef={timelineRef} />
+        {animateTimeline ? (
+          <ShootingStarLine timelineRef={timelineRef} />
+        ) : (
+          <div
+            className="absolute left-[0.45rem] top-0 h-full w-px bg-white/[0.08] sm:left-2"
+            aria-hidden="true"
+          />
+        )}
 
         <div className="space-y-5">
           {experiencesData.map((experience, index) => (
@@ -281,7 +310,7 @@ export default function Experience() {
                     <span className="eyebrow-chip">{experience.type}</span>
                   </div>
 
-                  <MobileParallax offset={20}>
+                  <div>
                     <motion.div
                       className="editorial-card w-full overflow-hidden rounded-[1.85rem] p-5 sm:p-7"
                       whileHover={{ y: -4 }}
@@ -308,7 +337,7 @@ export default function Experience() {
                         ))}
                       </div>
                     </motion.div>
-                  </MobileParallax>
+                  </div>
                 </div>
               </article>
             </Reveal>

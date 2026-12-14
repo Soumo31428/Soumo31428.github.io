@@ -49,10 +49,17 @@ const preloadImage = (source) =>
     }
   })
 
-const withTimeout = (task, timeoutMs) => Promise.race([task, wait(timeoutMs)])
+const withTimeout = (task, timeoutMs) => {
+  let timeoutId
+  const timeout = new Promise((resolve) => {
+    timeoutId = window.setTimeout(resolve, timeoutMs)
+  })
+
+  return Promise.race([task, timeout]).finally(() => window.clearTimeout(timeoutId))
+}
 
 export function useProgressLoader(options = {}) {
-  const { assetUrls = [], minDurationMs = 5000, maxTaskMs = 1800 } = options
+  const { assetUrls = [] } = options
 
   const [progress, setProgress] = useState(() => readBootProgress())
   const [status, setStatus] = useState('Loading shell')
@@ -61,17 +68,20 @@ export function useProgressLoader(options = {}) {
   useEffect(() => {
     let cancelled = false
     const startedAt = window.performance.now()
+    const isMobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+    const minDurationMs = isMobile ? 650 : 5000
+    const maxTaskMs = isMobile ? 800 : 1800
 
     const tasks = [
       {
         label: 'Loading shell',
         progress: 34,
-        run: () => withTimeout(waitForWindowLoad(), maxTaskMs),
+        run: waitForWindowLoad,
       },
       {
         label: 'Loading typography',
         progress: 62,
-        run: () => withTimeout(waitForFonts(), maxTaskMs),
+        run: waitForFonts,
       },
       {
         label: 'Loading media',
@@ -102,32 +112,36 @@ export function useProgressLoader(options = {}) {
       setComplete(true)
     }
 
-    const runLoader = async () => {
-      for (const task of tasks) {
-        if (cancelled) {
-          return
-        }
-
-        const currentProgress = readBootProgress()
-
-        if (currentProgress < task.progress) {
-          setStatus(task.label)
-          syncBootLoader(currentProgress, task.label)
-        }
-
-        await task.run()
-
-        if (cancelled) {
-          return
-        }
-
-        setProgress((current) => {
-          const nextValue = Math.max(current, task.progress)
-          syncBootLoader(nextValue, task.label)
-          return nextValue
-        })
+    const runTask = async (task) => {
+      if (cancelled) {
+        return
       }
 
+      const currentProgress = readBootProgress()
+
+      if (currentProgress < task.progress) {
+        setStatus(task.label)
+        syncBootLoader(currentProgress, task.label)
+      }
+
+      await withTimeout(task.run(), maxTaskMs)
+
+      if (cancelled) {
+        return
+      }
+
+      setProgress((current) => {
+        const nextValue = Math.max(current, task.progress)
+        syncBootLoader(nextValue, task.label)
+        return nextValue
+      })
+    }
+
+    const runLoader = async () => {
+      await Promise.all(tasks.map(runTask))
+      if (cancelled) {
+        return
+      }
       await finish()
     }
 
@@ -136,7 +150,7 @@ export function useProgressLoader(options = {}) {
     return () => {
       cancelled = true
     }
-  }, [assetUrls, maxTaskMs, minDurationMs])
+  }, [assetUrls])
 
   return {
     complete,

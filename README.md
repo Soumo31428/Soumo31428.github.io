@@ -8,6 +8,7 @@ Live site: https://soumo31428.github.io/Soumo31428-Soumo31428.github.io/
 
 - React 18
 - Vite
+- vite-plugin-pwa
 - Tailwind CSS
 - Motion
 
@@ -56,6 +57,14 @@ This repository is configured to deploy with GitHub Actions using the workflow i
 
 The Vite configuration uses relative asset paths, so the site works from this
 project Pages URL as well as from a local preview.
+
+## Install as an app
+
+The site includes a web app manifest and an auto-updating service worker. On
+Android, open the HTTPS site in Chrome and choose **Install app** (or **Add to
+Home screen**) from the browser menu. The installed version opens in standalone
+mode and caches the portfolio for offline revisits after the first successful
+load.
 
 ## Contact
 

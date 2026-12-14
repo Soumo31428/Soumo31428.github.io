@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import PropTypes from 'prop-types'
 import { FiLoader, FiMessageSquare, FiSend, FiX } from 'react-icons/fi'
 import ReactMarkdown from 'react-markdown'
 import { siteContent } from '../content'
@@ -68,8 +69,8 @@ Formatting:
 
 const createContextMessage = (knowledgeContext) => `Portfolio knowledge:\n${knowledgeContext}`
 
-export default function ChatbotWidget() {
-  const [isOpen, setIsOpen] = useState(false)
+export default function ChatbotWidget({ initialOpen = false }) {
+  const [isOpen, setIsOpen] = useState(initialOpen)
   const [inputValue, setInputValue] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const toggleButtonRef = useRef(null)
@@ -87,6 +88,10 @@ export default function ChatbotWidget() {
 
   const pushMessage = (role, text) => {
     setMessages((current) => [...current, { id: crypto.randomUUID(), role, text }])
+  }
+
+  ChatbotWidget.propTypes = {
+    initialOpen: PropTypes.bool,
   }
 
   useEffect(() => {

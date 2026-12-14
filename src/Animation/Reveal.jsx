@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types'
+import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 
 const axisByDirection = {
@@ -18,19 +19,37 @@ export default function Reveal({
   duration = 0.85,
 }) {
   const reduceMotion = useReducedMotion()
+  const [isMobile, setIsMobile] = useState(
+    () => window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+  )
   const axis = axisByDirection[direction] || axisByDirection.up
+  const shouldReduceMotion = reduceMotion || isMobile
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 767px), (pointer: coarse)')
+    const updateMode = (event) => setIsMobile(event.matches)
+
+    setIsMobile(mediaQuery.matches)
+    if (mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', updateMode)
+      return () => mediaQuery.removeEventListener('change', updateMode)
+    }
+
+    mediaQuery.addListener(updateMode)
+    return () => mediaQuery.removeListener(updateMode)
+  }, [])
 
   return (
     <motion.div
       className={className}
       initial={
-        reduceMotion ? { opacity: 0 } : { opacity: 0, y: axis.y, x: axis.x }
+        shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: axis.y, x: axis.x }
       }
-      whileInView={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, x: 0 }}
+      whileInView={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, x: 0 }}
       viewport={{ once, amount }}
       transition={{
-        duration,
-        delay,
+        duration: isMobile ? Math.min(duration, 0.35) : duration,
+        delay: isMobile ? 0 : delay,
         ease: [0.22, 1, 0.36, 1],
       }}
     >
